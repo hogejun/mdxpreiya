@@ -331,6 +331,11 @@
       #cuStatNote { white-space: pre-line; line-height: 1.5; height: 3em; min-height: 3em; overflow: hidden; }
       .cu-kbwrap { background: var(--spec-bg); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
       #cuKbCanvas { display: block; width: 100%; height: 96px; }
+      /* Detail-panel keyboards (v82): the close-up's keyboard,
+       * same painter and height, in a .cu-kbwrap frame spanning
+       * the panel's full width (it reflows with the panel, so it
+       * also fits phone widths). */
+      #anKbCanvas, #vpKbCanvas { display: block; width: 100%; height: 96px; }
       .cu-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
       @media (max-width: 560px) { .cu-meters { grid-template-columns: 1fr; } }
       #cuTunerCanvas, #cuVuCanvas { display: block; width: 100%; height: 118px; }
@@ -399,8 +404,8 @@
         background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(4, 6, 15, .92) 6px 8px);
       }
       .dsp .chkb { background: #04060f; border-color: #2a5d8f; border-radius: 2px; height: 24px; }
-      .dsp .chkb .wk { background: linear-gradient(180deg, #0d1a3d, #081026); border-right: 1px solid #1d3a63; }
-      .dsp .chkb .bk { background: #030612; border: 1px solid #274b7d; border-top: none; }
+      .dsp .chkb .wk { background: linear-gradient(180deg, #fdfdfa, #dfe5e0); border-right: 1px solid #c9d1cb; }
+      .dsp .chkb .bk { background: #22261f; border: 1px solid #0e100e; border-top: none; }
       .dsp .specwrap, .dsp .anwrap { border-color: #2a5d8f; border-radius: 2px; }
       .dsp .meterwrap { border-color: #2a5d8f; border-radius: 2px; }
       .dsp .voice-table th, .dsp .voice-table td { border-color: #24507e; }
@@ -428,17 +433,33 @@
       .dsp .vp .vpan { min-width: 0; font-weight: 400; }
       .dsp .vp .plab { font-weight: 700; min-width: 1.1em; display: inline-block; text-align: center; }
 
-      /* ================= MMDSP one-screen console layout (v28) =================
-       * The five status panels are regrouped into a single fixed
-       * "console" frame, MMDSP style: 16 track rows packed down the
-       * left column; controls + readouts, the spectrum and a fixed-
-       * height detail zone (voice / analysis panels) down the right.
-       * At SVGA-ish sizes (800x600) the whole console fits one
-       * screen with no scrolling; the detail zone absorbs opened
-       * panels internally so the frame never grows. Below 761px the
-       * console stacks into one column and the page scrolls as
-       * before. Layout only: no engine, WASM or behaviour change. */
-      main { max-width: 816px; padding: 6px 8px 36px; }
+      /* ================= MMDSP console layout (v28) =================
+       * The five status panels are regrouped into a single
+       * "console" frame, MMDSP style: the track rows down the
+       * left column; controls + readouts and the spectrum down the
+       * right; the detail zone (voice / analysis panels) spans the
+       * full width at the console bottom (v79; before v79 it sat in
+       * the right column and the analysis VU meter overflowed).
+       * Height is content-driven (v80): the frame is as tall as
+       * the taller of the left column (header plus the rows for
+       * the loaded song's track count) and the right column
+       * (controls + readouts + spectrum), each column keeping its
+       * own natural height, top-aligned, neither stretched by the
+       * other. So every track row shows in full however many
+       * tracks the song has, and no blank space is left under a
+       * short track list; when the content is taller than the
+       * window the page scrolls — the track list never clips or
+       * scrolls internally. An opened detail panel simply adds
+       * its natural height as the full-width bottom row. Below
+       * 761px the console stacks into one column and the page
+       * scrolls as before. Layout only: no engine, WASM or
+       * behaviour change.
+       * Width: the shared main column (console plus every section
+       * below it) follows the window width up to a 1200px cap and
+       * stays centred beyond it; the extra width is absorbed by
+       * the fluid parts inside — the track rows' level meter and
+       * keyboard strip and the spectrum canvas. */
+      main { max-width: 1200px; padding: 6px 8px 36px; }
       .console {
         border: 1px solid #3d7ab5; border-radius: 8px;
         background: linear-gradient(180deg, #0a1330, #050914);
@@ -449,20 +470,10 @@
       .console [hidden] { display: none !important; }
       .console-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
       .console-detail { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-      .detail-empty {
-        flex: 1 1 auto; min-height: 110px;
-        border: 1px dashed #2a5d8f; border-radius: 4px;
-        background: #070d1f; color: #8fc3ee;
-        padding: 10px 12px; font-size: 0.78rem; line-height: 1.5;
-        display: flex; flex-direction: column; justify-content: center; gap: 4px;
-      }
-      .detail-empty .de-micro {
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        font-size: 0.62rem; letter-spacing: 0.24em; color: #54c8ff;
-        text-transform: uppercase; margin: 0;
-      }
-      .detail-empty p { margin: 0; }
-      .console-detail:has(> section:not([hidden])) .detail-empty { display: none; }
+      /* The full-width detail zone at the console bottom exists
+       * only while a detail panel is open; with both panels hidden
+       * it collapses so the closed layout keeps its exact shape. */
+      .console-detail:not(:has(> section:not([hidden]))) { display: none; }
       .chhelpbox { margin: 0 0 4px; }
       .chhelpbox summary {
         cursor: pointer; font-size: 0.72rem; color: var(--ink-dim);
@@ -474,16 +485,28 @@
           display: grid;
           grid-template-columns: minmax(0, 27fr) minmax(0, 23fr);
           gap: 8px;
-          height: min(592px, calc(100dvh - 12px));
+          align-items: start;
         }
         .console > .panel {
           display: flex; flex-direction: column;
-          min-height: 0; min-width: 0; padding: 8px 10px;
+          min-width: 0; padding: 8px 10px;
         }
-        .console .chlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; }
-        .console-detail { flex: 1 1 auto; }
+        .console .chlist { flex: 0 0 auto; overflow-y: visible; align-content: start; }
+        /* Detail zone (v79): a full-width row at the console
+         * bottom, below the track column and the right column, so
+         * the analysis meters and traces get the whole frame width
+         * instead of the right column's ~340px. Its panels take
+         * their natural height with no internal scrollbar, so an
+         * opened panel adds exactly its own height to the frame
+         * under the same content-driven rule as the columns above
+         * (v80; this was a detail-open special case in v78/v79,
+         * with the left column pinned to the old fixed height —
+         * both are now the general rule, so the special case is
+         * gone). Desktop widths only; the stacked phone layout
+         * below is unchanged. */
+        .console-detail { grid-column: 1 / -1; min-width: 0; }
         .console-detail > .panel {
-          flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 10px;
+          flex: 0 0 auto; overflow-y: visible; padding: 8px 10px;
         }
         .console-right > .panel { padding: 8px 10px; }
         /* --- compact player (right top) --- */
@@ -541,7 +564,8 @@
           font-size: 0.66rem; margin: 6px 0 3px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .console .anmeters { gap: 6px; margin-top: 2px; }
+        .console .anmeters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; margin-top: 2px; }
+        .console .anmeters > div { min-width: 0; }
         .console #anTunerCanvas, .console #anVuCanvas { height: 60px; }
         .console #anPitchCanvas { height: 52px; }
         .console #anVolCanvas { height: 32px; }
@@ -559,7 +583,6 @@
         .console-right { gap: 0; }
         .console-detail { gap: 0; }
         .console-detail > .panel { margin-bottom: 10px; }
-        .detail-empty { min-height: 0; margin-bottom: 10px; }
         .console > .panel:last-child, .console-detail > .panel:last-child { margin-bottom: 0; }
         /* --- v76 phone-width fit: channel rows + tempo row ---
          * Channel rows overflowed the 390px viewport while playing
@@ -679,11 +702,15 @@
         </div>
       </section>
 
+      </div>
+      <!-- ===================== detail zone: console bottom, full width (v79) =====================
+           The voice / analysis panels live outside .console-right so
+           they span the console's full width at its bottom: in the
+           right column the analysis panel was squeezed into ~340px
+           and its VU meter overflowed the frame. This container
+           collapses while both panels are hidden (see the layout
+           CSS), so the closed one-screen layout is unchanged. -->
       <div class="console-detail">
-          <div class="detail-empty" id="detailEmpty">
-            <p class="de-micro">Detail Monitor</p>
-            <p data-i18n="detail.emptyHint" data-i18n-force>FM 行の「@n」で音色パラメータ詳細、チャンネル名でチャンネル解析がここに開きます。</p>
-          </div>
           <!-- ===================== voice detail ===================== -->
       <section class="panel dsp" id="voicePanel" aria-label="音色パラメータ詳細" data-i18n-aria="aria.voicePanel" hidden>
         <p class="micro">Voice Parameter</p>
@@ -692,6 +719,8 @@
           <button class="tbtn" id="btnVoiceClose" type="button" data-i18n="btn.close" data-i18n-force>閉じる</button>
         </div>
         <p class="chhelp" id="voicePanelMeta" data-i18n="voice.metaDefault">FM チャンネルの「@n」をクリックすると、その音色のパラメータがここに表示されます。</p>
+        <p class="anlabel" data-i18n="cu.labelKeyboard" data-i18n-force>鍵盤（現在音を中心に ±2 オクターブ／緑のマーカーはピッチの寄り）</p>
+        <div class="cu-kbwrap"><canvas id="vpKbCanvas" aria-hidden="true"></canvas></div>
         <div class="readout">
           <div class="stat"><div class="k" data-i18n="stat.channel" data-i18n-force>チャンネル</div><div class="v" id="vstatCh">—</div></div>
           <div class="stat"><div class="k" data-i18n="stat.voiceNum" data-i18n-force>音色番号</div><div class="v" id="vstatNum">—</div></div>
@@ -715,6 +744,8 @@
           <button class="tbtn" id="btnAnClose" type="button" data-i18n="btn.close" data-i18n-force>閉じる</button>
         </div>
         <p class="chhelp" id="analysisPanelMeta" data-i18n="an.metaDefault">チャンネル名（FM 1 など）をクリックすると、そのチャンネルのピッチと音量の推移がここに表示されます。</p>
+        <p class="anlabel" data-i18n="cu.labelKeyboard" data-i18n-force>鍵盤（現在音を中心に ±2 オクターブ／緑のマーカーはピッチの寄り）</p>
+        <div class="cu-kbwrap"><canvas id="anKbCanvas" aria-hidden="true"></canvas></div>
         <div class="readout">
           <div class="stat"><div class="k" data-i18n="stat.nominalNote" data-i18n-force>公称ノート</div><div class="v" id="anStatNote">—</div></div>
           <div class="stat"><div class="k" data-i18n="stat.effPitch" data-i18n-force>実効ピッチ (MIDI)</div><div class="v" id="anStatPitch">—</div></div>
@@ -742,7 +773,6 @@
         </div>
         <p class="chhelp" style="margin:8px 0 0" data-i18n="an.footnote" data-i18n-force>トレースはエンジンが tick ごとに記録した直近の履歴（最大 640 tick）です。ピッチはチップへ実際に書かれた最終ピッチの換算値で、デチューン・ポルタメント・ピッチ LFO の揺れがそのまま出ます。読み値のうちデチューンと実効音量は針メーターで表示します（デチューンはチューナー式で、ビブラートでは針が左右に振れ、デチューンでは寄った位置に留まります。音量は VU 式で、針には VU 本来のバリスティクスを持たせてあるためトレモロでは針がポンピングします）。音量はレベルメーターと同じ実効レベルです。LFO などのパラメータ類は数値表示のままで、エンジンが保持している設定・現在値そのものです。</p>
       </section>
-      </div>
       </div>
       </div>
 
@@ -3316,7 +3346,6 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
     "an.labelPitchTrace": "ピッチトレース（横線＝半音グリッド、破線＝公称ノート）",
     "an.labelVolTrace": "音量トレース",
     "an.footnote": "トレースはエンジンが tick ごとに記録した直近の履歴（最大 640 tick）です。ピッチはチップへ実際に書かれた最終ピッチの換算値で、デチューン・ポルタメント・ピッチ LFO の揺れがそのまま出ます。読み値のうちデチューンと実効音量は針メーターで表示します（デチューンはチューナー式で、ビブラートでは針が左右に振れ、デチューンでは寄った位置に留まります。音量は VU 式で、針には VU 本来のバリスティクスを持たせてあるためトレモロでは針がポンピングします）。音量はレベルメーターと同じ実効レベルです。LFO などのパラメータ類は数値表示のままで、エンジンが保持している設定・現在値そのものです。",
-    "detail.emptyHint": "FM 行の「@n」で音色パラメータ詳細、チャンネル名でチャンネル解析がここに開きます。",
     "cu.heading": "ソロ・クローズアップ",
     "cu.labelKeyboard": "鍵盤（現在音を中心に ±2 オクターブ／緑のマーカーはピッチの寄り）",
     "cu.labelDetune": "デチューン（チューナー式メーター／単位 cent）",
@@ -3508,7 +3537,6 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
     "an.labelPitchTrace": "Pitch trace (horizontal lines = semitone grid, dashed = nominal note)",
     "an.labelVolTrace": "Volume trace",
     "an.footnote": "The traces are the recent history the engine recorded per tick (up to 640 ticks). The pitch is a conversion of the final pitch actually written to the chip, so detune, portamento and pitch-LFO movement appear as they are. Of the readings, detune and effective volume are shown on needle meters (detune is tuner-style: with vibrato the needle swings left and right, with detune it stays leaning to one position; volume is VU-style, and because the needle has VU’s native ballistics, with tremolo the needle pumps). Volume is the same effective level as the level meters. Parameters such as the LFOs stay numeric, and are the settings / current values themselves that the engine holds.",
-    "detail.emptyHint": "An FM row’s “@n” opens the voice parameter details, and a channel name opens the channel analysis, here.",
     "cu.heading": "Solo close-up",
     "cu.labelKeyboard": "Keyboard (±2 octaves around the current note / the green marker is the pitch position)",
     "cu.labelDetune": "Detune (tuner-style meter / in cents)",
@@ -3700,7 +3728,6 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
     "an.labelPitchTrace": "Tonhöjdsspår (horisontella linjer = halvtonsrutnät, streckad = nominell not)",
     "an.labelVolTrace": "Volymspår",
     "an.footnote": "Spåren är den senaste historiken som motorn spelade in per tick (upp till 640 tick). Tonhöjden är en omvandling av den slutliga tonhöjd som faktiskt skrevs till chippet, så detune, portamento och pitch-LFO-rörelser syns som de är. Av avläsningarna visas detune och effektiv volym på nålmätare (detune är i tunerstil: med vibrato svänger nålen åt vänster och höger, med detune stannar den lutad åt ett håll; volymen är i VU-stil, och eftersom nålen har VU:s ursprungliga ballistik pumpar nålen vid tremolo). Volymen är samma effektiva nivå som nivåmätarnas. Parametrar som LFO:erna förblir numeriska och är själva de inställningar/aktuella värden som motorn håller.",
-    "detail.emptyHint": "En FM-rads ”@n” öppnar ljudparameterdetaljerna, och ett kanalnamn öppnar kanalanalysen, här.",
     "cu.heading": "Solo-närbild",
     "cu.labelKeyboard": "Klaviatur (±2 oktaver runt den aktuella noten / den gröna markören är tonhöjdspositionen)",
     "cu.labelDetune": "Detune (nålmätare i tunerstil / i cent)",
@@ -3930,10 +3957,12 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         voicePanel: $('voicePanel'), voiceTitle: $('voicePanelTitle'), voiceMeta: $('voicePanelMeta'),
         voiceClose: $('btnVoiceClose'), voiceTbody: $('voiceTbody'),
         vCh: $('vstatCh'), vNum: $('vstatNum'), vAlg: $('vstatAlg'), vFb: $('vstatFb'),
+        vpKbCv: $('vpKbCanvas'),
         anPanel: $('analysisPanel'), anTitle: $('analysisPanelTitle'), anMeta: $('analysisPanelMeta'),
         anClose: $('btnAnClose'), anChSel: $('anChSel'),
         anPitchCv: $('anPitchCanvas'), anVolCv: $('anVolCanvas'),
         anTunerCv: $('anTunerCanvas'), anVuCv: $('anVuCanvas'),
+        anKbCv: $('anKbCanvas'),
         anNote: $('anStatNote'), anPitch: $('anStatPitch'),
         anDetuneSet: $('anStatDetuneSet'), anPorta: $('anStatPorta'),
         anLfoPitch: $('anLfoPitch'), anLfoVol: $('anLfoVol'), anLfoDelay: $('anLfoDelay'),
@@ -4167,6 +4196,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
        * text per field, for diff-only writes. */
       let anCh = null, anData = null, anPlaying = false, anDraws = 0;
       const anTxt = {};
+      const anKb = { center: 60 };   /* analysis-panel keyboard window centre (v82) */
       let kbTrackCount = 9; /* channel count, for PCM row labels */
       let emptyFlags = []; /* per-track: segment is only the end marker */
       /* A track whose whole segment is just the MDX data-end marker
@@ -4231,7 +4261,8 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
        * the suppression and the panel may show again. */
       let cuCh = null, cuData = null, cuPlaying = false, cuState = null;
       let cuSuppressedKey = null, cuPositioned = false;
-      let cuVoiceNum = null, cuKbCenter = 60, cuDraws = 0;
+      let cuVoiceNum = null, cuDraws = 0;
+      const cuKb = { center: 60 };   /* close-up keyboard window centre, for the shared painter (v82) */
       const cuTxt = {};
       /* Close-up needle-meter state, also declared here: cuHide()
        * (via refreshCloseup) already runs during initialisation. */
@@ -4268,7 +4299,14 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
           nm.textContent = i < 8 ? ('FM ' + (i + 1)) : (n > 9 ? ('PCM ' + (i - 7)) : 'PCM');
           nm.title = tr('ch.openAnalysis', { ch: nm.textContent });
           nm.setAttribute('aria-label', tr('ch.openAnalysis', { ch: nm.textContent }));
-          nm.addEventListener('click', () => openAnalysisPanel(i));
+          /* Toggle: clicking the name of the channel the analysis
+           * panel is already open for closes it through the same
+           * closeAnalysisPanel path as the Close button; any other
+           * channel (or a closed panel) opens / switches as before. */
+          nm.addEventListener('click', () => {
+            if (anCh === i && els.anPanel && !els.anPanel.hidden) closeAnalysisPanel();
+            else openAnalysisPanel(i);
+          });
           const led = document.createElement('span'); led.className = 'led';
           const wrap = document.createElement('div'); wrap.className = 'barwrap';
           const fill = document.createElement('div'); fill.className = 'barfill';
@@ -4294,7 +4332,14 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
             vnum.textContent = '@—';
             vnum.title = tr('ch.openVoice', { ch: nm.textContent });
             vnum.setAttribute('aria-label', tr('ch.openVoice', { ch: nm.textContent }));
-            vnum.addEventListener('click', () => openVoicePanel(i));
+            /* Toggle: clicking the @n of the channel the voice
+             * panel is already open for closes it through the same
+             * closeVoicePanel path as the Close button; any other
+             * channel (or a closed panel) opens / switches as before. */
+            vnum.addEventListener('click', () => {
+              if (voicePanelCh === i && els.voicePanel && !els.voicePanel.hidden) closeVoicePanel();
+              else openVoicePanel(i);
+            });
           } else {
             vnum = document.createElement('span'); vnum.className = 'vnum'; vnum.textContent = '@—';
           }
@@ -4348,8 +4393,13 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
           if (want === row.lit) continue;
           if (row.lit != null && row.keys[row.lit]) { row.keys[row.lit].style.background = ''; row.keys[row.lit].style.boxShadow = ''; }
           /* MMDSP-style: the sounding note is one vivid green
-           * vertical bar on the strip, whatever the channel. */
-          if (want != null && row.keys[want]) { row.keys[want].style.background = '#2bff62'; row.keys[want].style.boxShadow = '0 0 7px #2bff62'; }
+           * vertical bar on the strip, whatever the channel. The
+           * green is a deep #00a344, not the pale neon used on dark
+           * surfaces: since v77 the key faces are off-white, where
+           * the old #2bff62 washed out to ~1.3:1 contrast and the
+           * lit key all but disappeared. #00a344 reads on the light
+           * white keys (~3.3:1) and on the near-black keys (~4.6:1). */
+          if (want != null && row.keys[want]) { row.keys[want].style.background = '#00a344'; row.keys[want].style.boxShadow = '0 0 7px #00a344'; }
           row.lit = want;
         }
       }
@@ -4406,6 +4456,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
       let voicePanelCh = null;        /* channel index the panel is open for, or null */
       let voicePanelVoiceNum = null;  /* voice number currently rendered */
       let voicePanelReq = 0;          /* request counter: stale fetches are dropped */
+      const vpKb = { center: 60 };        /* voice-panel keyboard window centre (v82) */
       const voiceCells = [];          /* tbody cells [paramIdx][opIdx] */
       const voiceCellTxt = [];        /* last text written per cell */
       const voiceHeadTxt = ['', '', '', '']; /* last texts of the stat chips */
@@ -4478,6 +4529,8 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         voicePanelCh = ch;
         voicePanelVoiceNum = null;
         els.voicePanel.hidden = false;
+        vpKb.center = 60;
+        vpDrawKeyboard(vpLastNote());
         if (!backend && !cur.mdx) {
           const chLabel = 'FM ' + (ch + 1);
           const title = tr('voice.titleCh', { ch: chLabel });
@@ -4495,12 +4548,27 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         voicePanelReq++;
         if (els.voicePanel) els.voicePanel.hidden = true;
       }
+      /* The voice panel's keyboard (v82): the shared close-up
+       * painter, fed from the state reports' per-channel notes —
+       * the same data path the close-up uses, so no new engine
+       * request. It follows the channel's current note for as
+       * long as the panel is open, and shows the silent state
+       * when nothing sounds. */
+      function vpLastNote() { return (cuState && cuState.notes) ? cuState.notes[voicePanelCh] : null; }
+      function vpDrawKeyboard(note) {
+        const cv = els.vpKbCv;
+        if (!cv || voicePanelCh == null || !els.voicePanel || els.voicePanel.hidden) return;
+        paintBigKeyboard(cv, els.voicePanel, (typeof note === 'number' && isFinite(note)) ? note : null, vpKb);
+      }
       function voicePanelFollow(s) {
-        if (voicePanelCh == null || !s || !s.voices) return;
+        if (voicePanelCh == null || !s) return;
+        vpDrawKeyboard(s.notes ? s.notes[voicePanelCh] : null);
+        if (!s.voices) return;
         const v = s.voices[voicePanelCh];
         if (typeof v === 'number' && v !== voicePanelVoiceNum) requestVoiceDetail();
       }
       els.voiceClose.addEventListener('click', closeVoicePanel);
+      window.addEventListener('resize', () => { if (voicePanelCh != null && els.voicePanel && !els.voicePanel.hidden) vpDrawKeyboard(vpLastNote()); });
       window.__mdxVoicePanel = {
         open: openVoicePanel, close: closeVoicePanel,
         getState: () => ({ open: voicePanelCh != null, ch: voicePanelCh, voiceNum: voicePanelVoiceNum })
@@ -4553,10 +4621,12 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
       }
       function openAnalysisPanel(ch) {
         if (typeof ch !== 'number' || ch < 0 || ch >= Math.max(kbTrackCount, chRows.length)) return;
+        if (anCh !== ch) anKb.center = 60;
         anCh = ch; anData = null;
         meterResetTargets();
         els.anPanel.hidden = false;
         refreshAnalysisTarget();
+        anDrawKeyboard();
         meterSync();
         if (!backend && !cur.mdx) {
           const title = tr('an.titleCh', { ch: anChLabel(ch) });
@@ -4581,6 +4651,19 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         } else if (cur.mdx) {
           ensureAudio().then(() => { if (anCh != null) requestAnalysis(); });
         }
+      }
+      /* The analysis panel's keyboard (v82): the shared close-up
+       * painter, fed by the analysis report's effective pitch
+       * (pitchNow — for PCM channels, the note value the engine
+       * reports for the sounding sample), so it tracks the
+       * channel for as long as the panel is open. No data yet
+       * (or silence) shows the silent state. Repainted from
+       * drawAnalysis() on every render, and once on open. */
+      function anDrawKeyboard() {
+        const cv = els.anKbCv;
+        if (!cv || anCh == null || !els.anPanel || els.anPanel.hidden) return;
+        const note = (anData && typeof anData.pitchNow === 'number' && isFinite(anData.pitchNow)) ? anData.pitchNow : null;
+        paintBigKeyboard(cv, els.anPanel, note, anKb);
       }
       function analysisFollow(s) {
         anPlaying = !!(s && s.playing && !s.ended);
@@ -4809,6 +4892,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         if (anCh == null || !anData) return;
         anDraws++;
         drawMeters();
+        anDrawKeyboard();
         const pc = els.anPitchCv, vc = els.anVolCv;
         if (!pc || !vc) return;
         const cs = getComputedStyle(els.anPanel || document.documentElement);
@@ -4883,8 +4967,10 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         const v = parseInt(els.anChSel.value, 10);
         if (isNaN(v) || v === anCh) return;
         anCh = v; anData = null;
+        anKb.center = 60;
         meterResetTargets();
         refreshAnalysisTarget();
+        anDrawKeyboard();
         requestAnalysis();
       });
       window.addEventListener('resize', () => { if (anCh != null && anData && !anPlaying) drawAnalysis(); });
@@ -4949,7 +5035,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         const changed = cuCh !== ch;
         cuCh = ch; cuData = null;
         if (changed) {
-          cuVoiceNum = null; cuKbCenter = 60; cuMeterResetTargets(); cuClearVoiceCells();
+          cuVoiceNum = null; cuKb.center = 60; cuMeterResetTargets(); cuClearVoiceCells();
           cuSet('pitch', els.cuPitch, '—'); cuSet('dset', els.cuDetuneSet, '—'); cuSet('porta', els.cuPorta, '—');
           cuSet('lfop', els.cuLfoPitch, '—'); cuSet('lfov', els.cuLfoVol, '—'); cuSet('lfod', els.cuLfoDelay, '—');
         }
@@ -5041,38 +5127,58 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
         const n = (s.notes && typeof s.notes[cuCh] === 'number' && isFinite(s.notes[cuCh])) ? s.notes[cuCh] : null;
         cuSet('note', els.cuNote, n != null ? tr('cu.noteVal', { note: noteNameOf(n), n: n.toFixed(1) }) : '—');
       }
-      function cuDrawKeyboard() {
-        const cv = els.cuKbCv;
-        if (!cv || cuCh == null || !els.cuPanel || els.cuPanel.hidden) return;
-        cuDraws++;
+      /* ---- big keyboard painter, shared by the solo close-up
+       * and the two detail panels (v82) ----
+       * Paints the ±2-octave keyboard into cv with host's palette
+       * (all three hosts are .dsp panels, so the colours match
+       * the close-up's exactly): the window is centred on
+       * kb.center — a per-panel { center } state, re-centred with
+       * the hysteresis below — the key nearest the note is lit in
+       * the v77 deep green (#00a344) on the off-white / near-black
+       * keys, C keys carry their note names, and a marker line
+       * sits at the note's exact fractional pitch along the key
+       * layout, so bend / portamento offsets read directly.
+       * note == null is the silent state: no lit key, no marker,
+       * just the centred keyboard and the silent caption, exactly
+       * as the close-up has always shown it. */
+      function paintBigKeyboard(cv, host, note, kb) {
         const dim = anSetupCanvas(cv), W = dim[0], H = dim[1], dpr = dim[2];
         const g = cv.getContext('2d'); if (!g) return;
-        const cs = getComputedStyle(els.cuPanel);
+        const cs = getComputedStyle(host);
         const bg = cs.getPropertyValue('--spec-bg').trim() || '#04060f';
         const grid = cs.getPropertyValue('--spec-grid').trim() || '#1d3a63';
         const accent = cs.getPropertyValue('--accent').trim() || '#54c8ff';
         const led = cs.getPropertyValue('--led').trim() || '#3dff6e';
         const dimCol = cs.getPropertyValue('--ink-dim').trim() || '#8fc3ee';
         g.fillStyle = bg; g.fillRect(0, 0, W, H);
-        const note = (cuState && cuState.notes && typeof cuState.notes[cuCh] === 'number' && isFinite(cuState.notes[cuCh])) ? cuState.notes[cuCh] : null;
         if (note != null) {
           const near = Math.round(note);
-          if (Math.abs(near - cuKbCenter) > 12) cuKbCenter = Math.max(24, Math.min(96, near));
-          else if (cuKbCenter === 60 && near !== 60) cuKbCenter = Math.max(24, Math.min(96, near));
+          if (Math.abs(near - kb.center) > 12) kb.center = Math.max(24, Math.min(96, near));
+          else if (kb.center === 60 && near !== 60) kb.center = Math.max(24, Math.min(96, near));
         }
-        const lo = cuKbCenter - 24, hi = cuKbCenter + 24;
+        const lo = kb.center - 24, hi = kb.center + 24;
         const isWhite = (m) => { const pc = ((m % 12) + 12) % 12; return pc === 0 || pc === 2 || pc === 4 || pc === 5 || pc === 7 || pc === 9 || pc === 11; };
         const whites = [];
         for (let m = lo; m <= hi; m++) if (isWhite(m)) whites.push(m);
         const ww = W / whites.length;
         const near = note != null ? Math.round(note) : null;
-        /* white keys */
+        /* white keys: bright off-white like a real keyboard
+         * (v77, MMDSP-style); text drawn on them uses a dark ink */
+        const wkGrad = g.createLinearGradient(0, 0, 0, H);
+        wkGrad.addColorStop(0, '#fdfdfa'); wkGrad.addColorStop(1, '#dfe5e0');
+        const wkInk = '#2f3a34';
+        /* Sounding-note fill: a deep green, not --led. --led
+         * (#3dff6e) is a pale neon meant for dark surfaces; on the
+         * off-white key faces (v77) it washes out to ~1.3:1 and the
+         * lit key disappears. #00a344 keeps the green identity and
+         * reads on white keys (~3.3:1) and black keys (~4.6:1). */
+        const keyLit = '#00a344';
         for (let i = 0; i < whites.length; i++) {
           const m = whites[i];
-          g.fillStyle = (near === m) ? led : '#13224a';
+          g.fillStyle = (near === m) ? keyLit : wkGrad;
           g.fillRect(i * ww + 0.5, 0, ww - 1, H);
           if (((m % 12) + 12) % 12 === 0) {
-            g.fillStyle = (near === m) ? '#04101f' : dimCol;
+            g.fillStyle = (near === m) ? '#04101f' : wkInk;
             g.font = Math.round(9 * dpr) + 'px ui-monospace, Menlo, monospace';
             g.textAlign = 'center';
             g.fillText(noteNameOf(m), i * ww + ww / 2, H - 5 * dpr);
@@ -5084,7 +5190,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
           if (m > hi || isWhite(m)) continue;
           const pc = ((whites[i] % 12) + 12) % 12;
           if (!(pc === 0 || pc === 2 || pc === 5 || pc === 7 || pc === 9)) continue;
-          g.fillStyle = (near === m) ? led : '#030612';
+          g.fillStyle = (near === m) ? keyLit : '#030612';
           const bw = ww * 0.62;
           g.fillRect((i + 1) * ww - bw / 2, 0, bw, H * 0.62);
           g.strokeStyle = grid; g.lineWidth = 1;
@@ -5125,10 +5231,17 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
           const tx = Math.max(3 * dpr, Math.min(W - g.measureText(label).width - 3 * dpr, x + 4 * dpr));
           g.fillText(label, tx, 11 * dpr);
         } else {
-          g.fillStyle = dimCol;
+          g.fillStyle = wkInk;
           g.font = Math.round(9.5 * dpr) + 'px ui-monospace, Menlo, monospace';
           g.fillText(tr('cu.silent'), 4 * dpr, 11 * dpr);
         }
+      }
+      function cuDrawKeyboard() {
+        const cv = els.cuKbCv;
+        if (!cv || cuCh == null || !els.cuPanel || els.cuPanel.hidden) return;
+        cuDraws++;
+        const note = (cuState && cuState.notes && typeof cuState.notes[cuCh] === 'number' && isFinite(cuState.notes[cuCh])) ? cuState.notes[cuCh] : null;
+        paintBigKeyboard(cv, els.cuPanel, note, cuKb);
       }
       /* ---- needle meters (same scales / springs as v26) ---- */
       function cuMeterPhysics(dt) {
@@ -6377,6 +6490,7 @@ registerProcessor('mdx-player', MdxWorkletProcessor);
           }
         }
         if (voicePanelCh != null && els.voicePanel && !els.voicePanel.hidden) {
+          vpDrawKeyboard(vpLastNote());
           if (backend || cur.mdx) requestVoiceDetail();
           else {
             els.voiceTitle.textContent = tr('voice.titleCh', { ch: 'FM ' + (voicePanelCh + 1) });
